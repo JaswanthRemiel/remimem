@@ -6,6 +6,15 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* Desktop screens get a denser page: everything sized in rem (type, spacing, the frame) runs at
+   80%, as if the browser were zoomed to 80%. Breakpoints stay put: media queries in rem use the
+   browser's default size, not this one. Phones and tablets keep the full size. */
+@media (min-width: 64rem) {
+  html {
+    font-size: 80%;
+  }
+}
+
 html > body[data-scroll-locked] {
   margin-right: 0px !important;
   --removed-body-scroll-bar-size: 0px !important;

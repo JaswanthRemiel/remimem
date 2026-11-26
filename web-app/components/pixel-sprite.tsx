@@ -39,18 +39,19 @@ export function PixelSprite({
       aria-label={label}
       aria-hidden={label ? undefined : true}
       className={`pixel-sprite inline-block overflow-hidden ${className ?? ''}`}
-      style={{ width, height: h * pixel }}
+      // In rem, so sprites scale with the rest of the page.
+      style={{ width: `${width / 16}rem`, height: `${(h * pixel) / 16}rem` }}
     >
       <svg
         className="pixel-sheet block"
-        width={width * frames.length}
-        height={h * pixel}
         viewBox={`0 0 ${w * frames.length} ${h}`}
         shapeRendering="crispEdges"
         style={
           {
-            '--sheet-shift': `-${width * frames.length}px`,
-            '--sheet-last': `-${width * (frames.length - 1)}px`,
+            width: `${(width * frames.length) / 16}rem`,
+            height: `${(h * pixel) / 16}rem`,
+            '--sheet-shift': `-${(width * frames.length) / 16}rem`,
+            '--sheet-last': `-${(width * (frames.length - 1)) / 16}rem`,
             '--sheet-frames': frames.length,
             '--sheet-duration': `${frames.length / fps}s`,
           } as CSSProperties

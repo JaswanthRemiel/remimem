@@ -74,7 +74,9 @@ export function Halftone({ className }: { className?: string }) {
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cell = width < 640 ? 4 : 5;
+      // Sizes follow the root font size, which is smaller on desktop screens (see global.css).
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      cell = width < 640 ? 4 : Math.max(4, Math.round((5 * rem) / 16));
       cols = Math.ceil(width / cell);
       rows = Math.ceil(height / cell);
       // Phones and tablets: the temple goes below the text. The same query as the CSS, which counts
@@ -83,14 +85,15 @@ export function Halftone({ className }: { className?: string }) {
       const horizon = narrow ? 0.72 : 0.68;
       // The temple sits right of the text on wide screens, centered below it on phones.
       // On wide screens it stays in the right half of the page's 72rem frame, not of the window.
-      const frameW = Math.min(width, 1152);
+      const frameMax = 72 * rem; // the page frame, max-w-6xl
+      const frameW = Math.min(width, frameMax);
       const frameX = (width - frameW) / 2;
       const box = narrow
         ? { x: 0.12, y: 0.69, w: 0.76, h: 0.26 }
-        : frameW < 1150
+        : frameW < frameMax - 2
           ? // Laptop widths: lower and smaller, below the headline's first line.
             { x: (frameX + frameW * 0.6) / width, y: 0.36, w: (frameW * 0.36) / width, h: 0.52 }
-          : { x: (frameX + frameW * 0.58) / width, y: 0.22, w: (frameW * 0.38) / width, h: 0.62 };
+          : { x: (frameX + frameW * 0.61) / width, y: 0.22, w: (frameW * 0.37) / width, h: 0.62 };
       const skyScale = narrow ? 0.55 : 1;
       const glow = { x: box.x + box.w / 2, y: box.y + box.h * 0.15 };
       templeBox = { x: box.x * width, y: box.y * height, w: box.w * width, h: box.h * height };
@@ -109,7 +112,7 @@ export function Halftone({ className }: { className?: string }) {
       else {
         // An oval around the text column; the dots shrink smoothly toward its middle.
         // Laptops: the text runs higher and further left in a narrower frame.
-        const compact = frameW < 1150;
+        const compact = frameW < frameMax - 2;
         const cx = frameX + frameW * (compact ? 0.22 : 0.27);
         const cy = height * (compact ? 0.42 : 0.48);
         const rx = frameW * 0.36;
@@ -163,6 +166,9 @@ export function Halftone({ className }: { className?: string }) {
     };
 
     const draw = (time: number) => {
+      // A canvas with no size yet (first layout, hidden, mid hot reload) has nothing to draw,
+      // and drawImage throws on a zero-sized layer.
+      if (layer.width === 0 || layer.height === 0) return;
       const t = time / 1000;
       ctx.clearRect(0, 0, width, height);
       ctx.drawImage(layer, 0, 0, width, height);
