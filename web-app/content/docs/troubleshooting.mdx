@@ -73,8 +73,14 @@ Downloads are shown too. The embedding model (about 23 MB) is downloaded on firs
 ## Connecting a client
 
 <Accordions>
+  <Accordion title="remimem does not appear in the client at all">
+    Clients start MCP servers only when a session begins, so after `claude mcp add` restart Claude Code (or your client), then check with `/mcp`. By default `claude mcp add` saves the server for the folder you ran it in: start the client in that same folder, or add it with `--scope user` to have it in every project.
+  </Accordion>
+  <Accordion title="'remimem serve' seems to hang in a terminal">
+    It is running. `remimem serve` is the MCP server: it waits for a client on stdin and prints only a short note saying so. You do not need to start it yourself; your client runs it.
+  </Accordion>
   <Accordion title="The client shows remimem as failed, or with no tools">
-    Run the exact command from the client configuration in a terminal, in the project: it should start and wait silently. If it exits, stderr says why. Typical causes: an old Node.js, `npx` not on the PATH the client sees (use the full path to `npx`), an invalid `.remimem/config.json`, or the wrong working directory (add `--root`).
+    Run the exact command from the client configuration in a terminal, in the project: it should start, print a note that it is waiting for a client, and stay running. If it exits, stderr says why. Typical causes: an old Node.js, `npx` not on the PATH the client sees (use the full path to `npx`), an invalid `.remimem/config.json`, or the wrong working directory (add `--root`).
   </Accordion>
   <Accordion title="Every tool answers 'The index is empty'">
     The server is running in a directory with no index. Run `npx -y remimem init` there, or point the server at the project with `--root`.

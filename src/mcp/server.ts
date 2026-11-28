@@ -75,6 +75,16 @@ export function createServer(ctx: ToolContext): McpServer {
 
 /** `remimem serve`: runs the server on stdio until the client disconnects. */
 export async function serve(root: string): Promise<void> {
+  // Started by hand in a terminal, the server waits silently for a client, which looks like a
+  // hang. Say what it is. stderr only: stdout belongs to the protocol.
+  if (process.stdin.isTTY) {
+    process.stderr.write(
+      `remimem serve is the MCP server for ${root}. It is running, and waits here for an MCP client, so it prints nothing more.\n` +
+        'You do not need to run it yourself: your client starts it. Add it once, then restart the client:\n' +
+        '  claude mcp add remimem -- npx -y remimem serve\n' +
+        'In Claude Code, /mcp shows whether it is connected. Press Ctrl+C to stop.\n',
+    );
+  }
   const config = loadConfig(root);
   mkdirSync(join(root, CONFIG_DIR), { recursive: true });
   const store = new Store(join(root, CONFIG_DIR, 'index.db'));

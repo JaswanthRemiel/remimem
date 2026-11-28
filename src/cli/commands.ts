@@ -125,7 +125,7 @@ export function clientConfigs(): string {
     JSON.stringify({ mcpServers: { remimem: server } }, null, 2);
   const shell = [command, ...args].map((part) => (/\s/.test(part) ? `"${part}"` : part)).join(' ');
   return [
-    'Connect an MCP client (run it from this directory, or add "--root", "<path>" to the args):',
+    'Connect an MCP client (run it from this directory, or add "--root", "<path>" to the args), then restart the client: it starts MCP servers only when a session begins.',
     '',
     'Claude Code, either run:',
     `  claude mcp add remimem -- ${shell}`,
