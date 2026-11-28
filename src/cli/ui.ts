@@ -86,7 +86,23 @@ export function downloadDisplay(model: string): {
   finish: () => void;
 } {
   const out = process.stderr;
-  if (!out.isTTY) return { update: () => undefined, finish: () => undefined };
+  if (!out.isTTY) {
+    // Not a terminal (CI, piped, some IDE consoles): no drawing, but say a download is happening.
+    let started = false;
+    let done = false;
+    const update = (loaded: number, total: number): void => {
+      if (total < MIN_DRAW_BYTES || done) return;
+      if (!started) {
+        started = true;
+        out.write(`Downloading the embedding model ${model} (${mb(total)} MB), once...\n`);
+      }
+      if (loaded >= total) {
+        done = true;
+        out.write(`Downloaded ${model}.\n`);
+      }
+    };
+    return { update, finish: () => undefined };
+  }
   let drawn = false;
   let lastDraw = 0;
   let last = { loaded: 0, total: 0 };

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { Config } from '../config/index.js';
@@ -79,7 +80,10 @@ function localProvider(model: string, maxTokens: number): EmbeddingProvider {
     const { AutoModel, AutoTokenizer, env, mean_pooling } =
       await import('@huggingface/transformers');
     env.cacheDir = modelCacheDir();
-    const progress_callback = progressReporter(model);
+    // The library reports progress for files read from the cache too, so a model already on disk
+    // is never shown as downloading. q8 weights are stored as onnx/model_quantized.onnx.
+    const cached = existsSync(join(env.cacheDir, model, 'onnx', 'model_quantized.onnx'));
+    const progress_callback = cached ? undefined : progressReporter(model);
     const tokenizer = await AutoTokenizer.from_pretrained(model, { progress_callback });
     const network = await AutoModel.from_pretrained(model, { dtype: 'q8', progress_callback });
     return async (texts) => {
@@ -99,7 +103,7 @@ function localProvider(model: string, maxTokens: number): EmbeddingProvider {
       ready ??= load().catch((cause: unknown) => {
         ready = undefined;
         throw new EmbeddingError(
-          `Embedding model ${model} failed to load (the first run downloads it); run \`remimem doctor\``,
+          `Embedding model ${model} failed to load. The first run downloads it from huggingface.co: check the network or proxy, or set "embedding": { "provider": "none" } in .remimem/config.json to work without it`,
           { cause },
         );
       });
