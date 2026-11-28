@@ -67,7 +67,7 @@ function send(res: ServerResponse, status: number, body: string, type: string): 
     'x-frame-options': 'DENY',
     'x-content-type-options': 'nosniff',
     'content-security-policy':
-      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'",
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-ancestors 'none'",
   });
   res.end(body);
 }
@@ -109,6 +109,20 @@ export async function startDashboard(ctx: ToolContext, port = 0): Promise<Dashbo
       const method = req.method ?? 'GET';
 
       if (!url.pathname.startsWith('/api/')) {
+        // The bundled fonts: a bare file name only, so nothing outside UI_DIR can be reached.
+        const font = /^\/([\w-]+\.woff2)$/.exec(url.pathname)?.[1];
+        if (method === 'GET' && font) {
+          try {
+            res.writeHead(200, {
+              'content-type': 'font/woff2',
+              'cache-control': 'public, max-age=31536000, immutable',
+              'x-content-type-options': 'nosniff',
+            });
+            return res.end(readFileSync(join(UI_DIR, font)));
+          } catch {
+            return send(res, 404, 'Not found', 'text/plain');
+          }
+        }
         const asset = method === 'GET' ? STATIC[url.pathname] : undefined;
         if (!asset) return send(res, 404, 'Not found', 'text/plain');
         try {

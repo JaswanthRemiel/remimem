@@ -6,6 +6,15 @@ icon: ClockFading
 
 remimem follows [Semantic Versioning](https://semver.org). While the version is below 1.0.0, a minor version may contain breaking changes. The changelog in the repository is the source; this page mirrors it.
 
+## 0.3.0
+
+- **Live agent activity** in the dashboard: each tool call as it happens, with tokens saved and time.
+- **TypeScript path aliases:** imports such as `@/lib/db` resolve through `tsconfig.json` `paths` and `baseUrl`.
+- **Confirm stale memories:** `remimem memory confirm <id>`, Still true in the dashboard, or `remember({ id })`.
+- **Import decisions:** `remimem memory import` turns ADRs or a decision log into memories.
+- **Clearer errors:** a crashing native SQLite module is explained instead of exiting silently; every error shows its causes.
+- **Dashboard** restyled in the website's colors and fonts.
+
 ## 0.2.0
 
 - **Dashboard:** a local page with the code graph (folders and files, then the symbols of a file with their callers and callees), a search playground that shows scores, reasons, and the packed answer, a memory manager, savings per day and per tool, the setup checks, and a settings editor. `remimem serve` runs it alongside the tools; `remimem dashboard` opens it, or starts one when no agent is running. It listens on 127.0.0.1 only and every request needs the token in its address.

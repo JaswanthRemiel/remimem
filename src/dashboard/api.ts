@@ -8,7 +8,14 @@ import { CONFIG_DIR, parseConfig } from '../config/index.js';
 import { createProvider } from '../embedder/index.js';
 import { RemimemError } from '../errors.js';
 import { indexRepo, pendingChanges } from '../indexer/index.js';
-import { forget, MEMORY_KINDS, MemoryError, remember, type MemoryKind } from '../memory/index.js';
+import {
+  confirmMemory,
+  forget,
+  MEMORY_KINDS,
+  MemoryError,
+  remember,
+  type MemoryKind,
+} from '../memory/index.js';
 import { pack } from '../packer/index.js';
 import { search } from '../retriever/index.js';
 import { refreshIndex, type ToolContext } from '../mcp/tools.js';
@@ -184,11 +191,23 @@ export async function handleApi(ctx: ToolContext, req: ApiRequest): Promise<unkn
       };
     }
 
+    case 'POST /api/memories/confirm': {
+      const id = object(req.body)['id'];
+      if (typeof id !== 'string') throw new MemoryError('Which memory? Send its id.');
+      return confirmMemory(ctx.root, store, id);
+    }
+
     case 'GET /api/memories':
       return { kinds: MEMORY_KINDS, memories: store.listMemories() };
 
     case 'POST /api/memories':
       return remember(ctx.root, store, memoryInput(req.body));
+
+    case 'GET /api/activity': {
+      // Polled by the page: the calls after the last one it has, at most 100 at a time.
+      const after = Number(req.query.get('after') ?? 0);
+      return { calls: store.queryLogAfter(Number.isFinite(after) ? after : 0, 100) };
+    }
 
     case 'GET /api/stats':
       return { byTool: store.queryLogSummary(), daily: store.queryLogDaily() };

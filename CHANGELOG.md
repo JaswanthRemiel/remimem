@@ -2,6 +2,23 @@
 
 All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). While the version is below 1.0.0, a minor version may contain breaking changes.
 
+## 0.3.0 - 2026-11-29
+
+### Added
+
+- **Live agent activity** in the dashboard: every tool call your agent makes, as it happens, with the query, tokens returned, the share saved against reading whole files, and the time it took.
+- **TypeScript path aliases.** Imports such as `@/lib/db` resolve through the `paths` and `baseUrl` of the nearest `tsconfig.json` or `jsconfig.json`, so the call graph links them to the right file even when several files share a name. A config's `extends` is not followed yet.
+- **Confirm a stale memory.** `remimem memory confirm <id>`, the Still true button in the dashboard, and `remember({ id })` for agents mark a memory as still true and link it to the current code. Before, it had to be deleted and added again. `remember` with an `id` and other fields now updates a memory, keeping what is not given.
+- **Import decisions from docs.** `remimem memory import <paths>` turns ADRs (a `Decision` or `Decision Outcome` section per file) or a decision log (one `##` section per decision) into memories, tagged `imported` and linked to their document. `--dry-run` previews; running it again adds only what is new.
+- The dashboard uses the website's look: electric blue on deep navy, Geist Pixel headings, Inter and JetBrains Mono, bundled so it works offline.
+
+### Fixed
+
+- A crashing native SQLite module (seen as exit code `0xC0000005` on Windows with `better-sqlite3` 13.2.0 and Node.js 22.13.1) no longer ends the CLI silently. remimem now opens a test database in a separate process before its first command, and explains a crash or a missing binary with the steps to fix it. A success is cached per Node.js version, so the check runs once.
+- Errors show their underlying causes on `because:` lines, so a failed model download says why (for example `connect ECONNREFUSED`). Unexpected errors print a short message with a pointer to `remimem doctor` instead of a stack trace; `REMIMEM_LOG_LEVEL=debug` adds the trace.
+- When output is not a terminal, a model download prints one line when it starts and one when it ends.
+- A model already in the cache is no longer shown as downloading. The model library reports progress for cached files too, which could flash the download drawing on every run.
+
 ## 0.2.0 - 2026-11-19
 
 ### Added

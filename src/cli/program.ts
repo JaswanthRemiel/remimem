@@ -9,7 +9,7 @@ import { createProvider } from '../embedder/index.js';
 import { processFile } from '../indexer/index.js';
 import { Store } from '../store/index.js';
 import { RemimemError } from '../errors.js';
-import { MEMORY_KINDS, MemoryError } from '../memory/index.js';
+import { MEMORY_KINDS, MemoryError, type MemoryKind } from '../memory/index.js';
 import { serve } from '../mcp/server.js';
 import {
   runContext,
@@ -17,6 +17,7 @@ import {
   runIndex,
   runInit,
   runMemory,
+  runMemoryImport,
   runRefs,
   runSearch,
   runStats,
@@ -194,6 +195,30 @@ Docs: https://github.com/JaswanthRemiel/remimem`,
         );
       },
     );
+  memory
+    .command('confirm <id>')
+    .description('Mark a stale memory as still true, linked to the code as it is now')
+    .action(async (id: string) => {
+      console.log(await runMemory(process.cwd(), 'confirm', { id }));
+    });
+  memory
+    .command('import <paths...>')
+    .description('Turn ADRs or a decision log (one "##" section per decision) into memories')
+    .option('--kind <kind>', 'decision, convention, gotcha, or todo', 'decision')
+    .option('--dry-run', 'list what would be imported without saving')
+    .action((paths: string[], options: { kind: string; dryRun?: boolean }) => {
+      if (!(MEMORY_KINDS as readonly string[]).includes(options.kind)) {
+        throw new MemoryError(
+          `Unknown kind "${options.kind}". Use one of: ${MEMORY_KINDS.join(', ')}.`,
+        );
+      }
+      console.log(
+        runMemoryImport(process.cwd(), paths, {
+          kind: options.kind as MemoryKind,
+          dryRun: options.dryRun,
+        }),
+      );
+    });
   memory
     .command('rm <id>')
     .description('Delete a memory')

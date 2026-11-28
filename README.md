@@ -145,23 +145,23 @@ Changed files are re-indexed before each tool call, so answers follow your edits
 
 ## Tools
 
-| Tool               | What it returns                                                                                                                                                |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_context`      | The best starting context for a task: project memory, the top code in full, and neighbor signatures. Inputs: `task`, `budget_tokens` (default 4,000), `paths`. |
-| `search_code`      | Ranked code for a query, with the reason each result matched. Inputs: `query`, `k` (default 10), `budget_tokens`, `language`, `paths`.                         |
-| `get_symbol`       | One function, class, or type with its callers and callees. Inputs: `name`, `include` (`body` or `signature`), `depth` (0 to 2).                                |
-| `get_file_outline` | The symbols of a file with signatures and line numbers, no bodies. Input: `path`.                                                                              |
-| `find_references`  | Where a symbol is called, extended, used as a type, or imported, as `path:line` grouped by file. Input: `name`.                                                |
-| `remember`         | Saves a decision, convention, gotcha, or todo, optionally linked to files and symbols. Inputs: `text`, `kind`, `paths`, `symbols`, `tags`.                     |
-| `recall`           | Matching memories, stale ones marked. Inputs: `query`, `kind`.                                                                                                 |
-| `forget`           | Deletes a memory. Input: `id`.                                                                                                                                 |
-| `index_status`     | Files, chunks, last indexed commit, pending changes, embedding model.                                                                                          |
+| Tool               | What it returns                                                                                                                                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_context`      | The best starting context for a task: project memory, the top code in full, and neighbor signatures. Inputs: `task`, `budget_tokens` (default 4,000), `paths`.                                                    |
+| `search_code`      | Ranked code for a query, with the reason each result matched. Inputs: `query`, `k` (default 10), `budget_tokens`, `language`, `paths`.                                                                            |
+| `get_symbol`       | One function, class, or type with its callers and callees. Inputs: `name`, `include` (`body` or `signature`), `depth` (0 to 2).                                                                                   |
+| `get_file_outline` | The symbols of a file with signatures and line numbers, no bodies. Input: `path`.                                                                                                                                 |
+| `find_references`  | Where a symbol is called, extended, used as a type, or imported, as `path:line` grouped by file. Input: `name`.                                                                                                   |
+| `remember`         | Saves a decision, convention, gotcha, or todo, optionally linked to files and symbols; with an `id`, updates one or confirms a stale one is still true. Inputs: `text`, `kind`, `paths`, `symbols`, `tags`, `id`. |
+| `recall`           | Matching memories, stale ones marked. Inputs: `query`, `kind`.                                                                                                                                                    |
+| `forget`           | Deletes a memory. Input: `id`.                                                                                                                                                                                    |
+| `index_status`     | Files, chunks, last indexed commit, pending changes, embedding model.                                                                                                                                             |
 
 There is also one resource, `remimem://overview`: a directory map with the most-referenced symbols per directory.
 
 ## Dashboard
 
-`remimem dashboard` opens a local page with the code graph (folders, files, then each symbol's callers and callees), a search playground that shows scores, reasons, and the exact packed answer, a memory manager, tokens saved per day, the setup checks, and a settings editor. An agent's `remimem serve` runs it too, and `index_status` gives its address. It listens on 127.0.0.1 only, and every request needs the random token in the printed address. Set `dashboard.enabled` to `false` to keep `serve` from opening a port.
+`remimem dashboard` opens a local page with live agent activity (each tool call as it happens, with tokens and time), the code graph (folders, files, then each symbol's callers and callees), a search playground that shows scores, reasons, and the exact packed answer, a memory manager (with Still true for stale memories), tokens saved per day, the setup checks, and a settings editor. An agent's `remimem serve` runs it too, and `index_status` gives its address. It listens on 127.0.0.1 only, and every request needs the random token in the printed address. Set `dashboard.enabled` to `false` to keep `serve` from opening a port.
 
 The same functions are available from the command line: `remimem init`, `index [--full]`, `watch`, `serve`, `search "<query>"`, `context "<task>"`, `memory list|add|rm`, `dashboard`, `stats`, `doctor`, and `bench` (from a source checkout).
 
@@ -201,7 +201,7 @@ Everything runs on your machine. Code is parsed, embedded, and stored locally, i
 - **Memories cost a little code.** With project memory attached, the share of right files shown with a full body dropped by about 2 points in the benchmark (90% against 92%), because memory takes up to a quarter of the budget. Only a quarter of the memories attached there were relevant.
 - **The default embedding model is not trained on code.** A code-trained alternative found no more of the right files in the benchmark and indexed five times slower, so it is an option, not the default.
 - **Change detection trusts size and modification time.** A change that keeps both is missed until `remimem index` runs, which hashes every file.
-- **Platform gaps.** Vector search has no prebuilt extension for Windows on ARM. TypeScript path aliases from `tsconfig.json` are not read. Go struct embedding and implicit interface satisfaction produce no graph links.
+- **Platform gaps.** Vector search has no prebuilt extension for Windows on ARM. Go struct embedding and implicit interface satisfaction produce no graph links.
 
 ## Roadmap
 

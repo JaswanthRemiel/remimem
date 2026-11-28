@@ -202,6 +202,34 @@ export function remember(
   return { memory: { ...memory, stale: false }, unlinked };
 }
 
+/**
+ * Confirms that a memory is still true after its code changed: its links are pointed at the code
+ * as it is now, so it is no longer stale. Links to files or symbols that no longer exist are
+ * dropped and reported.
+ */
+export function confirmMemory(
+  root: string,
+  store: Store,
+  id: string,
+): { memory: Memory; dropped: string[] } {
+  syncMemories(root, store);
+  const existing = store.listMemories().find((m) => m.id === id);
+  if (!existing) throw new MemoryError(`No memory with id ${id}.`);
+  const files = store.fileHashes();
+  const links: MemoryLink[] = [];
+  const dropped: string[] = [];
+  for (const link of existing.links) {
+    const contentHash = currentHash(store, files, link);
+    if (contentHash === null) dropped.push(link.symbol ? `${link.path} ${link.symbol}` : link.path);
+    else links.push({ ...link, contentHash });
+  }
+  const { kind, text, tags, createdAt } = existing;
+  const memory = { id, kind, text, tags, createdAt, links, updatedAt: new Date().toISOString() };
+  store.transaction(() => store.putMemory(memory));
+  writeMirror(root, store);
+  return { memory: { ...memory, stale: false }, dropped };
+}
+
 /** Deletes a memory. Returns false when there is none with that id. */
 export function forget(root: string, store: Store, id: string): boolean {
   syncMemories(root, store);

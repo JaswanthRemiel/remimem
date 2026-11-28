@@ -305,3 +305,61 @@ test('the debug commands print a symbol and its references', async () => {
   );
   expect(runRefs(root, 'New')).toContain('cmd/kv/main.go:11  call in main [import]');
 });
+
+test('tsconfig path aliases resolve imports to the file they name', async () => {
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { Store } = await import('../src/store/index.js');
+  const root = mkdtempSync(join(tmpdir(), 'remimem-alias-'));
+  const write = (path: string, text: string): void => {
+    mkdirSync(join(root, path, '..'), { recursive: true });
+    writeFileSync(join(root, path), text);
+  };
+  // Two files named lib/db.ts: guessing by file name cannot tell them apart, the alias can.
+  write('src/lib/db.ts', 'export function query(sql: string) { return sql; }\n');
+  write('scripts/lib/db.ts', 'export function query(sql: string) { return sql.trim(); }\n');
+  write(
+    'src/app/page.ts',
+    "import { query } from '@/lib/db';\nimport { format } from 'shared/format';\nexport function page() { return format(query('select 1')); }\n",
+  );
+  write('src/shared/format.ts', 'export function format(s: string) { return `<${s}>`; }\n');
+  write(
+    'tsconfig.json',
+    '{\n  // JSON with comments, as tsconfig allows\n  "compilerOptions": {\n    "baseUrl": "./src",\n    "paths": { "@/*": ["./*"], },\n  },\n}\n',
+  );
+  const store = new Store(join(root, 'index.db'));
+  await indexRepo(root, store, TEST_CONFIG);
+  const calls = store
+    .neighbors(store.symbolsInFile('src/app/page.ts').map((s) => s.id))
+    .filter((n) => n.relation === 'calls')
+    .map((n) => `${n.path} ${n.name} [${n.confidence}]`)
+    .sort();
+  store.close();
+  expect(calls).toEqual(['src/lib/db.ts query [import]', 'src/shared/format.ts format [import]']);
+});
+
+test('alias candidates follow TypeScript: the longest prefix wins, then baseUrl', async () => {
+  const { aliasCandidates, parseJsonc } = await import('../src/graph/tsconfig.js');
+  const config = {
+    dir: 'web',
+    base: 'web',
+    hasBaseUrl: true,
+    paths: [
+      ['@/*', ['./src/*']],
+      ['@/ui/*', ['./components/ui/*', './vendor/ui/*']],
+      ['config', ['./config/index']],
+    ] as [string, string[]][],
+  };
+  expect(aliasCandidates(config, '@/ui/button')).toEqual([
+    'web/components/ui/button',
+    'web/vendor/ui/button',
+    'web/@/ui/button',
+  ]);
+  expect(aliasCandidates(config, '@/lib/db')).toEqual(['web/src/lib/db', 'web/@/lib/db']);
+  expect(aliasCandidates(config, 'config')).toEqual(['web/config/index', 'web/config']);
+  expect(aliasCandidates({ ...config, hasBaseUrl: false }, 'react')).toEqual([]);
+  expect(parseJsonc('{ "a": "http://x", /* c */ "b": [1, 2,], }')).toEqual({
+    a: 'http://x',
+    b: [1, 2],
+  });
+});

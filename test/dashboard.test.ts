@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
@@ -193,6 +193,43 @@ describe('the dashboard server', () => {
     expect((await send('POST', '/api/memories', { text: 'x', kind: 'rumor' })).status).toBe(400);
     expect((await send('DELETE', `/api/memories/${id}`, {})).body).toEqual({ deleted: id });
     expect((await send('DELETE', `/api/memories/${id}`, {})).status).toBe(404);
+  });
+
+  test('activity lists tool calls newest first, and only those after the last one seen', async () => {
+    const entry = { tool: 'search_code', tokensReturned: 120, baselineTokens: 900, latencyMs: 12 };
+    ctx.store.logQuery({ ...entry, query: 'first' });
+    ctx.store.logQuery({ ...entry, query: 'second' });
+    const all = (await call('/api/activity')).body.calls as { id: number; query: string }[];
+    expect(all.map((c) => c.query).slice(0, 2)).toEqual(['second', 'first']);
+    const newest = all[0]?.id ?? 0;
+    expect((await call(`/api/activity?after=${newest}`)).body.calls).toEqual([]);
+    ctx.store.logQuery({ ...entry, query: 'third' });
+    const fresh = (await call(`/api/activity?after=${newest}`)).body.calls as { query: string }[];
+    expect(fresh.map((c) => c.query)).toEqual(['third']);
+  });
+
+  test('a stale memory can be confirmed as still true', async () => {
+    const added = await send('POST', '/api/memories', {
+      text: 'Hashes use a fixed salt in the fixture.',
+      kind: 'gotcha',
+      symbols: ['hash'],
+    });
+    const id = added.body.memory.id as string;
+    const { indexRepo } = await import('../src/indexer/index.js');
+    // Change the function itself so its link goes stale.
+    const source = readFileSync(join(ctx.root, 'src/hash.ts'), 'utf8');
+    writeFileSync(join(ctx.root, 'src/hash.ts'), source.replace('31', '37'));
+    await indexRepo(ctx.root, ctx.store, ctx.config);
+    expect(ctx.store.listMemories().find((m) => m.id === id)?.stale).toBe(true);
+
+    const confirmed = await send('POST', '/api/memories/confirm', { id });
+    expect(confirmed.status).toBe(200);
+    expect(confirmed.body.memory.stale).toBe(false);
+    expect(confirmed.body.dropped).toEqual([]);
+    await indexRepo(ctx.root, ctx.store, ctx.config);
+    expect(ctx.store.listMemories().find((m) => m.id === id)?.stale).toBe(false);
+    expect((await send('POST', '/api/memories/confirm', { id: 'm_missing' })).status).toBe(400);
+    await send('DELETE', `/api/memories/${id}`, {});
   });
 
   test('validates config edits before writing them, then uses them at once', async () => {

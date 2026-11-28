@@ -68,7 +68,7 @@ Index: none yet (run `remimem init` in the project)
 
 The Node.js line shows your own version. In an indexed project the last line reads like `Index: 8 files, 39 chunks, 0 pending changes, 0 chunks without a vector`. A failed check prints `failed (...)` with a fix hint, and `doctor` exits with code 1.
 
-In a terminal, the CLI is drawn for people: `remimem` with no command shows the logo and the next steps for the current folder, `remimem --help` shows the logo and the commands grouped by task with examples, `init` shows the logo and a check mark per step, and the first download of the embedding model draws an amphora that fills as the 23 MB arrive. When output is piped or redirected (as in the examples in this file), none of that is printed and colors are off; `NO_COLOR=1` turns colors off in a terminal too. The MCP server never draws anything.
+In a terminal, the CLI is drawn for people: `remimem` with no command shows the logo and the next steps for the current folder, `remimem --help` shows the logo and the commands grouped by task with examples, `init` shows the logo and a check mark per step, and the first download of the embedding model draws an amphora that fills as the 23 MB arrive. When output is piped or redirected (as in the examples in this file), none of that is drawn and colors are off, but a model download still prints one line when it starts and one when it ends; `NO_COLOR=1` turns colors off in a terminal too. The MCP server never draws anything.
 
 ## Inspect how a file is chunked
 
@@ -399,6 +399,16 @@ Expected: the same memory is listed again. A memory linked to a whole file (`--p
 
 Other commands: `memory list "<query>"` searches, `memory list --kind todo` filters, `memory rm <id>` deletes, and `memory add` takes `--path <file>` as well as `--symbol` (both repeatable).
 
+A stale memory that is still true is confirmed with `memory confirm <id>`, which links it to the current code; listing again shows it without the `STALE` mark. Decisions a project already keeps can be imported. In `/tmp/remimem-demo`:
+
+```sh
+mkdir -p docs/adr && printf '# Tokens are opaque\n\n## Decision\n\nClients never parse tokens.\n' > docs/adr/0001-tokens.md
+node "$REMIMEM/dist/cli/index.js" index
+node "$REMIMEM/dist/cli/index.js" memory import docs/adr
+```
+
+Expected: `Imported 1 decision.` and `docs/adr/0001-tokens.md: Tokens are opaque`. Running the import again prints `Imported 0 decisions (1 already in memory).`
+
 ## The dashboard
 
 The dashboard is a local page with the code graph, a search playground, the memories, savings, and settings. In `/tmp/remimem-demo` (indexed above):
@@ -645,6 +655,10 @@ Run from a fresh clone, after `npm install`:
 
 ## Troubleshooting
 
+Every failure prints `error:` and then one `because:` line per underlying cause. A failure remimem did not expect also suggests `remimem doctor`; set `REMIMEM_LOG_LEVEL=debug` to print the full trace. Before its first command on a machine, remimem opens a test database in a separate process, so that a crashing native SQLite module is explained instead of ending the process silently; a success is cached in `~/.cache/remimem/checks` per Node.js version.
+
+- **`SQLite crashed on this machine`, or remimem exits with no message (Windows exit code `0xC0000005`, access violation; `SIGSEGV` on macOS or Linux).** The native `better-sqlite3` module crashed when opening a database. Update Node.js to the latest 22.x or 24.x and reinstall (`npm install -g remimem`). If it still crashes, build the module locally: `npm rebuild -g better-sqlite3 --build-from-source` (needs a C++ toolchain, see below). With `npx`, run `npx clear-npx-cache` first. Seen with `better-sqlite3` 13.2.0 under Node.js 22.13.1 on Windows x64.
+- **`The SQLite module is missing or was built for a different Node.js`.** The binary is missing, damaged, or built for another Node.js version, typically after upgrading Node.js without reinstalling. The message includes the loader's error. Reinstall, or `npm rebuild -g better-sqlite3 --build-from-source`.
 - **`npx .` says "Permission denied" or "command not found".** `dist/` is missing or stale. Run `npm run build`. If the message names a different command than `remimem` after a rename of the package, `npx` is using a cached link from before the rename: delete the matching directory under `~/.npm/_npx` (each one's `package.json` names the path it was made for).
 - **`npm install` fails with an engine error.** Your Node.js is older than 22.13.0. Install a newer version.
 - **A commit is rejected with "em dash or emoji".** The pre-commit hook found a banned character. The message gives the file and line; replace the character and commit again.
@@ -661,7 +675,7 @@ Run from a fresh clone, after `npm install`:
 - **`The index holds vectors from X but the configured model is Y`.** The embedding model in the config changed. Run `remimem index --full` to rebuild the vectors.
 - **The MCP client shows remimem as failed or with no tools.** Run the server command from the client configuration in a terminal: it should start and wait silently. If it exits, the message on stderr says why. Check that the command's working directory is the project (or pass `--root`), and that `remimem index` has been run there; tools answer `The index is empty` until it has.
 - **`.remimem/memory.json is not valid`.** The file was damaged, usually by a merge conflict. Fix the JSON or restore it with `git checkout -- .remimem/memory.json`. Until then the memories already in the index stay as they are, and nothing is overwritten.
-- **A memory is marked STALE.** Code it is linked to changed after it was written. If it is still true, delete it and add it again to link it to the current code; if not, `remimem memory rm <id>`. A memory that arrived through git can also show as stale when your checkout differs from the author's.
+- **A memory is marked STALE.** Code it is linked to changed after it was written. If it is still true, run `remimem memory confirm <id>` (or click Still true in the dashboard) to link it to the current code; if not, `remimem memory rm <id>`. A memory that arrived through git can also show as stale when your checkout differs from the author's.
 - **A tool answers with stale code.** The server re-indexes changed files before each tool call, judging by size and modification time. A file whose content changed while both stayed the same is missed: run `remimem index`, which hashes every file. If answers end with `(index refresh still running ...)`, a large re-index is in progress; ask again shortly.
 - **`remimem watch` does not notice changes.** Files under excluded directories (`node_modules`, `dist`, `vendor`, and so on) are not watched. On Linux, a large repo can exceed the inotify watch limit; raise `fs.inotify.max_user_watches`.
 - **`remimem bench` says it runs from a source checkout.** The benchmark is not part of the npm package. Clone the repo, run `npm install`, and use `npx . bench`.

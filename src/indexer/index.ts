@@ -220,7 +220,7 @@ export async function indexRepo(
   // Name resolution depends on every file, so the graph is rebuilt whenever anything changed.
   if (changed || store.getMeta('overview') === undefined) {
     const graphStarted = performance.now();
-    updateGraph(store);
+    updateGraph(store, root);
     store.setMeta('overview', buildOverview(store));
     log.debug(`graph and overview rebuilt in ${Math.round(performance.now() - graphStarted)} ms`);
   }

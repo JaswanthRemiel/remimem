@@ -8,11 +8,39 @@ Start with `npx -y remimem doctor`. It checks Node.js, every grammar, SQLite, th
 
 For more detail from any command or from the server, set `REMIMEM_LOG_LEVEL=debug`. Logs go to stderr.
 
+## How errors are shown
+
+Every failure prints a line that starts with `error:`, followed by one `because:` line for each underlying cause, so the real reason is visible:
+
+```text
+error: Embedding model Xenova/all-MiniLM-L6-v2 failed to load. The first run downloads it from huggingface.co: check the network or proxy, or set "embedding": { "provider": "none" } in .remimem/config.json to work without it
+  because: fetch failed
+  because: connect ECONNREFUSED 127.0.0.1:9
+```
+
+A failure remimem did not expect says so and suggests `remimem doctor`; run the command again with `REMIMEM_LOG_LEVEL=debug` for the full trace, and include it when you report a problem.
+
+Before its first command on a machine, remimem checks that SQLite works by opening a test database in a separate process. A broken native module can crash a process outright, with no message; checking in a separate process lets remimem explain what happened instead. A success is remembered in `~/.cache/remimem/checks`, so the check runs once for each Node.js version.
+
+Downloads are shown too. The embedding model (about 23 MB) is downloaded on first use: in a terminal remimem draws its progress, and elsewhere (CI, piped output, some IDE consoles) it prints one line when the download starts and one when it ends.
+
 ## Installing
 
 <Accordions>
   <Accordion title="npm install fails with an engine error">
     Node.js is older than 22.13. Install a newer version (`node --version` to check).
+  </Accordion>
+  <Accordion title="'SQLite crashed on this machine', or remimem exits with no message">
+    The native SQLite module (`better-sqlite3`) crashed when opening a database. On Windows this shows as exit code `0xC0000005` (access violation); on macOS and Linux as `SIGSEGV`. remimem 0.2.0 and earlier exited silently in this case; later versions print this message with the steps below.
+
+    1. Update Node.js to the latest 22.x or 24.x release, then reinstall: `npm install -g remimem`.
+    2. If it still crashes, build the module on your machine instead of using the prebuilt one: `npm rebuild -g better-sqlite3 --build-from-source`. This needs a C++ toolchain: Visual Studio Build Tools with "Desktop development with C++" on Windows, Xcode Command Line Tools on macOS, `build-essential` on Debian or Ubuntu.
+    3. If you run remimem through `npx`, clear its cache first with `npx clear-npx-cache`, so the next run installs a fresh copy.
+
+    If none of these help, please open an issue with the full message: it names your Node.js version, platform, and `better-sqlite3` version.
+  </Accordion>
+  <Accordion title="'The SQLite module is missing or was built for a different Node.js'">
+    The SQLite binary could not be loaded: it is missing, damaged, or was built for another Node.js version (for example after upgrading Node.js without reinstalling). The message includes the loader's error. Reinstall with `npm install -g remimem`, or rebuild with `npm rebuild -g better-sqlite3 --build-from-source`. With `npx`, run `npx clear-npx-cache` first.
   </Accordion>
   <Accordion title="Building better-sqlite3 fails, or 'Could not locate the bindings file'">
     No prebuilt SQLite binary matched your platform and Node.js version, so npm tried to compile it. Install Python 3 and a C++ toolchain (Xcode Command Line Tools on macOS, `build-essential` on Debian or Ubuntu, "Desktop development with C++" from Visual Studio Build Tools on Windows), then run `npm rebuild better-sqlite3`.
@@ -103,7 +131,7 @@ For more detail from any command or from the server, set `REMIMEM_LOG_LEVEL=debu
     The file was damaged, usually by a merge conflict. Fix the JSON, or restore it with `git checkout -- .remimem/memory.json`. Until then the memories already in the index are kept and nothing is overwritten.
   </Accordion>
   <Accordion title="A memory is marked STALE">
-    Code it is linked to changed after it was written. If it is still true, delete it and add it again to link it to the current code; if not, `remimem memory rm <id>`. A memory that arrived through git can also show as stale when your checkout differs from the author's.
+    Code it is linked to changed after it was written. If it is still true, run `remimem memory confirm <id>` (or click Still true in the dashboard) to link it to the current code; if not, `remimem memory rm <id>`. A memory that arrived through git can also show as stale when your checkout differs from the author's.
   </Accordion>
   <Accordion title="An irrelevant memory keeps appearing">
     It is either linked to a file in the results (a whole-file link is always shown with that file), or it matches the task. Link it to a symbol instead of a file, or raise `memoryMinSimilarity`.

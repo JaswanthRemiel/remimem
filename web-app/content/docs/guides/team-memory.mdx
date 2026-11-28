@@ -6,6 +6,17 @@ icon: Users
 
 Memories live in your local index and in `.remimem/memory.json`. The file is what you share.
 
+## Start from what you already decided
+
+If the project keeps architecture decision records or a decision log, import them once so every session starts with that history:
+
+```sh
+remimem memory import docs/adr --dry-run   # see what would be imported
+remimem memory import docs/adr
+```
+
+Each decision becomes a memory tagged `imported` and linked to its document. Running it again later adds only new decisions. See [`memory import`](/docs/reference/cli#memory).
+
 ## Set up
 
 <Steps>

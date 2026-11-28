@@ -122,15 +122,16 @@ Only references remimem could resolve are listed: calls into a symbol through a 
 
 ## remember
 
-Save a decision, convention, gotcha, or todo.
+Save a decision, convention, gotcha, or todo, or update one by id.
 
 <TypeTable
   type={{
-    text: { description: 'The fact to keep, in one or two sentences.', type: 'string', required: true },
-    kind: { description: 'What sort of memory it is.', type: '"decision" | "convention" | "gotcha" | "todo"', required: true },
+    text: { description: 'The fact to keep, in one or two sentences. Required for a new memory.', type: 'string' },
+    kind: { description: 'What sort of memory it is. Required for a new memory.', type: '"decision" | "convention" | "gotcha" | "todo"' },
     paths: { description: 'Files this is about.', type: 'string[]' },
     symbols: { description: 'Symbols this is about. Each must resolve to exactly one symbol.', type: 'string[]' },
     tags: { description: 'Free-form tags, also searched.', type: 'string[]' },
+    id: { description: 'An existing memory. Alone, it confirms the memory is still true and links it to the current code; with other fields, those replace the old ones and the rest is kept.', type: 'string' },
   }}
 />
 
@@ -140,6 +141,12 @@ Not linked: nope (no such symbol in the index).
 ```
 
 Names that cannot be linked are reported, and the memory is stored anyway.
+
+```text
+Confirmed memory m_7c03d27f: still true, now linked to the current store.go normalize.
+```
+
+`recall` ends with a reminder of this when any memory it lists is stale.
 
 ## recall
 

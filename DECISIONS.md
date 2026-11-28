@@ -325,3 +325,15 @@ Each entry: context, options, decision, consequences.
   - The search playground runs the same search and packing as the tools, but its queries are not logged, so trying things out does not count toward the savings in `remimem stats`.
   - Config edits are validated with the same schema as `loadConfig` before the file is written, and the running server switches to the new settings at once. Changing the embedding settings asks for a full re-index.
 - **Consequences:** An agent session now opens a local port. The dashboard needs a browser on the same machine; remote use (SSH, containers) needs a port forward.
+
+## 041: 0.3.0 features, and checking SQLite before it can crash the CLI
+
+- **Context:** A user on Windows (Node.js 22.13.1, better-sqlite3 13.2.0) saw `remimem init` exit with `0xC0000005` and no message. For 0.3.0 the owner also chose four features: live agent activity, TypeScript path aliases, confirming stale memories, and importing decisions from docs.
+- **Decision:**
+  - Before the first command on a machine, the CLI opens an in-memory database with the vector extension in a child process. A native crash cannot be caught in-process; in a child it becomes an exit code the parent explains, with the fix. A success is cached per platform, Node.js ABI, and module versions under `~/.cache/remimem/checks`, so it costs one process start per setup. `--help` and `--version` skip it.
+  - Errors print their `cause` chain. Unexpected errors get one line and a pointer to `remimem doctor`; `REMIMEM_LOG_LEVEL=debug` adds the trace.
+  - Activity reads the existing query log by id, polled every two seconds by the page. No push channel: polling works the same for a dashboard started apart from the agent's server, which writes the log from another process.
+  - Path aliases are read from `tsconfig.json` and `jsconfig.json` during indexing (the graph needs the project root) and applied by the nearest config above the importing file, longest pattern first, then `baseUrl`, as the compiler does. `extends` is not followed yet.
+  - Confirming a stale memory re-hashes its existing links; it does not re-resolve names. It is exposed through `remember({ id })` rather than a tenth tool, which keeps the tool list agents read short.
+  - Importing reads ADRs (one per file, `Decision` or `Decision Outcome` section) and decision logs (one `##` section each, its `Decision:` item or first paragraph). Memories are linked to their document and deduplicated by text.
+- **Consequences:** The first CLI command on a new setup starts one extra Node.js process. Memories imported from a document turn stale whenever that document changes.

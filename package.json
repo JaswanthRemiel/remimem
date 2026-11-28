@@ -1,6 +1,6 @@
 {
   "name": "remimem",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Codebase memory for coding agents: a local-first MCP server and CLI that serves only the code context an agent needs",
   "license": "MIT",
   "author": "Jaswanth Remiel AG",
@@ -46,6 +46,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@fontsource/geist-pixel": "^5.3.0",
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^22.20.5",
     "@vitest/coverage-v8": "^5.1.0",

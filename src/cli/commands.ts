@@ -12,6 +12,8 @@ import { pack } from '../packer/index.js';
 import { search } from '../retriever/index.js';
 import { Store } from '../store/index.js';
 import { runTool, TOOLS } from '../mcp/tools.js';
+import type { MemoryKind } from '../memory/index.js';
+import { importDecisions } from '../memory/import.js';
 import { formatStats } from '../stats/index.js';
 
 const dbPath = (root: string): string => join(root, CONFIG_DIR, 'index.db');
@@ -91,11 +93,11 @@ export async function runContext(
 /** `remimem memory list`, `add`, and `rm`: the memory tools from the command line. */
 export async function runMemory(
   root: string,
-  action: 'list' | 'add' | 'rm',
+  action: 'list' | 'add' | 'rm' | 'confirm',
   args: Record<string, unknown>,
 ): Promise<string> {
   const config = loadConfig(root);
-  const name = { list: 'recall', add: 'remember', rm: 'forget' }[action];
+  const name = { list: 'recall', add: 'remember', rm: 'forget', confirm: 'remember' }[action];
   const memoryTool = TOOLS.find((tool) => tool.name === name);
   mkdirSync(join(root, CONFIG_DIR), { recursive: true });
   const store = new Store(dbPath(root));
@@ -169,6 +171,24 @@ export async function runInit(
       : 'Privacy: everything runs on this machine. No code leaves it and there is no telemetry.';
   const summary = await runIndex(root, options);
   return [...steps, privacy, summary, '', clientConfigs()].join('\n');
+}
+
+/** `remimem memory import`: decisions from ADRs or a decision log, as memories. */
+export function runMemoryImport(
+  root: string,
+  paths: string[],
+  options: { kind?: MemoryKind; dryRun?: boolean },
+): string {
+  return withStore(root, (store) => {
+    const { added, skipped } = importDecisions(root, store, paths, options);
+    const verb = options.dryRun ? 'Would import' : 'Imported';
+    const lines = [
+      `${verb} ${added.length} decision${added.length === 1 ? '' : 's'}${skipped.length ? ` (${skipped.length} already in memory)` : ''}.`,
+      ...added.map((d) => `  ${d.path}: ${d.title}`),
+    ];
+    if (options.dryRun && added.length) lines.push('Run again without --dry-run to save them.');
+    return lines.join('\n');
+  });
 }
 
 function withStore<T>(root: string, run: (store: Store) => T): T {

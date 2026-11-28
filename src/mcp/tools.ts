@@ -7,10 +7,12 @@ import { describeSymbol, findReferences } from '../graph/describe.js';
 import { indexRepo, pendingChanges } from '../indexer/index.js';
 import { log } from '../log.js';
 import {
+  confirmMemory,
   forget,
   formatMemory,
   linkedMemories,
   MEMORY_KINDS,
+  MemoryError,
   recall,
   remember,
   type Memory,
@@ -320,19 +322,50 @@ export const TOOLS: ToolDefinition[] = [
   ),
   tool(
     'remember',
-    'Save a decision, convention, gotcha, or todo about this codebase so future sessions see it. Link it to files or symbols so it is shown with them and flagged when they change. Example: remember({ text: "Passwords are hashed with argon2, never bcrypt", kind: "decision", symbols: ["hash"] }).',
+    'Save a decision, convention, gotcha, or todo for future sessions, linked to files or symbols so it is flagged when they change. Example: remember({ text: "Passwords use argon2", kind: "decision", symbols: ["hash"] }). remember({ id }) confirms a stale memory is still true; id plus fields updates it.',
     {
-      text: z.string().min(1).describe('The fact to keep, in one or two sentences.'),
-      kind: z.enum(MEMORY_KINDS),
+      text: z.string().min(1).optional().describe('The fact to keep, in one or two sentences.'),
+      kind: z.enum(MEMORY_KINDS).optional().describe('Required for a new memory.'),
       paths: z.array(z.string()).optional().describe('Files this is about.'),
       symbols: z.array(z.string()).optional().describe('Symbols this is about.'),
       tags: z.array(z.string()).optional(),
+      id: z
+        .string()
+        .optional()
+        .describe('An existing memory to update or, given alone, to confirm as still true.'),
     },
     (ctx, args) => {
-      const { memory, unlinked } = remember(ctx.root, ctx.store, args);
-      const links = memory.links.map((l) => (l.symbol ? `${l.path} ${l.symbol}` : l.path));
+      const describe = (memory: Memory): string[] =>
+        memory.links.map((l) => (l.symbol ? `${l.path} ${l.symbol}` : l.path));
+      const { id, text, kind, paths, symbols, tags } = args;
+      if (id !== undefined && [text, kind, paths, symbols, tags].every((v) => v === undefined)) {
+        const { memory, dropped } = confirmMemory(ctx.root, ctx.store, id);
+        const links = describe(memory);
+        return [
+          `Confirmed memory ${memory.id}: still true${links.length > 0 ? `, now linked to the current ${links.join(', ')}` : ''}.`,
+          ...dropped.map((name) => `Unlinked: ${name} (no longer in the index).`),
+        ].join('\n');
+      }
+      const existing =
+        id === undefined ? undefined : ctx.store.listMemories().find((m) => m.id === id);
+      if (id !== undefined && !existing) throw new MemoryError(`No memory with id ${id}.`);
+      const finalText = text ?? existing?.text;
+      const finalKind = kind ?? (existing?.kind as (typeof MEMORY_KINDS)[number] | undefined);
+      if (!finalText || !finalKind) {
+        throw new MemoryError('A new memory needs text and a kind.');
+      }
+      const { memory, unlinked } = remember(ctx.root, ctx.store, {
+        id,
+        text: finalText,
+        kind: finalKind,
+        // Links not given again are kept, refreshed to the current code.
+        paths: paths ?? existing?.links.filter((l) => !l.symbol).map((l) => l.path),
+        symbols: symbols ?? existing?.links.flatMap((l) => (l.symbol ? [l.symbol] : [])),
+        tags: tags ?? existing?.tags,
+      });
+      const links = describe(memory);
       return [
-        `Stored memory ${memory.id} (${memory.kind})${links.length > 0 ? `, linked to ${links.join(', ')}` : ''}.`,
+        `${existing ? 'Updated' : 'Stored'} memory ${memory.id} (${memory.kind})${links.length > 0 ? `, linked to ${links.join(', ')}` : ''}.`,
         ...unlinked.map((name) => `Not linked: ${name}.`),
       ].join('\n');
     },
@@ -355,7 +388,10 @@ export const TOOLS: ToolDefinition[] = [
         { kind: args.kind },
       );
       if (memories.length === 0) return 'No memories match.';
-      return withTokens(memories.map(formatMemory).join('\n'));
+      const hint = memories.some((m) => m.stale)
+        ? '\n(For a stale memory: remember({ id }) confirms it is still true; forget({ id }) deletes it.)'
+        : '';
+      return withTokens(memories.map(formatMemory).join('\n') + hint);
     },
   ),
   tool(

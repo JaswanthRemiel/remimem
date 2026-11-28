@@ -172,6 +172,11 @@ Release checklist:
 - A local dashboard (`src/dashboard/`): an HTTP server on 127.0.0.1 run by `remimem serve` and by `remimem dashboard`, with a JSON API over the same tool context as the MCP tools, and a page bundled with esbuild (Cytoscape.js for the graph) into `dist/dashboard/ui/`. Five views: health and savings, the folder-level code graph with symbol neighbors, a search playground, a memory manager, and a validated config editor. Security per decision 040: Host check, per-run token, same-origin JSON for changes, no CORS, and a discovery file readable only by the user. Under `serve` the HTTP server does not keep the process alive, so it ends with the agent session.
 - Verified in a real browser at desktop and phone widths, light and dark, against an indexed clone of this repository, and end to end with a live `remimem serve` found by `remimem dashboard`. Version set to 0.2.0; not released.
 
+### 0.3.0
+
+- Live agent activity in the dashboard, TypeScript path aliases in the call graph, `memory confirm` (and `remember({ id })`) for stale memories, and `memory import` for ADRs and decision logs. The dashboard restyled to the website's brand with bundled fonts.
+- A child-process SQLite check before the first command, so a crashing native module is explained instead of ending the CLI silently; error causes are printed; a cached model is no longer reported as downloading. See decision 041. Version set to 0.3.0; not released.
+
 ## Next
 
 Nothing scheduled. The roadmap after v1 is in the README.

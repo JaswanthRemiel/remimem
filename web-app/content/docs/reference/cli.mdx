@@ -109,6 +109,8 @@ Manage project memory by hand.
 ```sh
 remimem memory list ["<query>"] [--kind <kind>]
 remimem memory add "<text>" [--kind <kind>] [--path <file>]... [--symbol <name>]... [--tag <tag>]...
+remimem memory confirm <id>
+remimem memory import <file or folder>... [--kind <kind>] [--dry-run]
 remimem memory rm <id>
 ```
 
@@ -120,7 +122,21 @@ remimem memory rm <id>
 | `add` | `--path <file>` | Link to a file (repeatable) |
 | `add` | `--symbol <name>` | Link to a symbol (repeatable) |
 | `add` | `--tag <tag>` | Add a tag (repeatable) |
+| `confirm` | `<id>` | Mark a stale memory as still true, linked to the current code |
+| `import` | `<paths>` | ADR files, a folder of them, or a decision log with one `##` section per decision |
+| `import` | `--kind <kind>` | Kind for the imported memories, default `decision` |
+| `import` | `--dry-run` | List what would be imported without saving |
 | `rm` | `<id>` | The memory id |
+
+`memory import` reads Markdown. From an ADR (one decision per file) it takes the title and the `Decision` or `Decision Outcome` section; from a decision log it takes each `##` section, using its `Decision:` item when there is one and its first paragraph otherwise. Long decisions are cut at a sentence near 500 characters. Each memory is tagged `imported` and linked to the document, so it turns stale when the document changes. Running it again adds only what is new:
+
+```text
+$ remimem memory import docs/adr --dry-run
+Would import 2 decisions.
+  docs/adr/0001-hashing.md: Hash passwords with the fixture salt
+  docs/adr/0002-tokens.md: Tokens are opaque
+Run again without --dry-run to save them.
+```
 
 ## stats
 

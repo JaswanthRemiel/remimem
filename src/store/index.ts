@@ -232,6 +232,11 @@ export interface QueryLogEntry {
   latencyMs: number;
 }
 
+export interface QueryLogRow extends QueryLogEntry {
+  id: number;
+  createdAt: string;
+}
+
 export interface QueryLogSummary {
   tool: string;
   queries: number;
@@ -386,6 +391,18 @@ export class Store {
         entry.latencyMs,
         new Date().toISOString(),
       );
+  }
+
+  /** Tool calls logged after the given id, newest first, for the dashboard's live activity. */
+  queryLogAfter(afterId: number, limit: number): QueryLogRow[] {
+    return this.db
+      .prepare(
+        `SELECT id, tool, query, tokens_returned AS tokensReturned,
+                baseline_tokens_estimate AS baselineTokens, latency_ms AS latencyMs,
+                created_at AS createdAt
+         FROM query_log WHERE id > ? ORDER BY id DESC LIMIT ?`,
+      )
+      .all(afterId, limit) as QueryLogRow[];
   }
 
   /** Queries and tokens per day, oldest first, for the dashboard's savings chart. */

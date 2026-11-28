@@ -14,6 +14,9 @@ await build({
   format: 'esm',
   target: 'es2022',
   legalComments: 'linked',
+  // The fonts referenced by app.css are copied next to it.
+  loader: { '.woff2': 'file' },
+  assetNames: '[name]-[hash]',
   logLevel: 'warning',
 });
 copyFileSync(`${src}/index.html`, `${out}/index.html`);

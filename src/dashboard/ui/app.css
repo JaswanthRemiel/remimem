@@ -1,37 +1,67 @@
-/* The dashboard uses the website's colors: parchment and bronze, obsidian and gold. */
-:root {
-  --bg: #f2ede1;
-  --fg: #26251e;
-  --card: #f7f3ea;
-  --muted: #e8e1d0;
-  --muted-fg: #6b6656;
-  --border: #dcd3be;
-  --primary: #9a6b1f;
-  --primary-fg: #fbf8f1;
-  --danger: #a4502f;
-  --ok: #4f7a3a;
-  --warn: #9a6b1f;
-  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
-  --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --mono: ui-monospace, Menlo, Consolas, monospace;
-  color-scheme: light;
+/* The dashboard wears the website's brand: electric blue on deep navy, bitmap headings in Geist
+   Pixel, Inter for text, JetBrains Mono for code. Dark only, like the site. The fonts ship with
+   the package because the page's security policy allows nothing from other origins. */
+@font-face {
+  font-family: 'Geist Pixel';
+  src: url('../../../node_modules/@fontsource/geist-pixel/files/geist-pixel-latin-400-normal.woff2')
+    format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../../../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2')
+    format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../../../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2')
+    format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../../../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2')
+    format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2')
+    format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2')
+    format('woff2');
+  font-weight: 500;
+  font-display: swap;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14130f;
-    --fg: #ece6d6;
-    --card: #1b1a15;
-    --muted: #24221c;
-    --muted-fg: #a39c88;
-    --border: #2e2b23;
-    --primary: #d9a94b;
-    --primary-fg: #14130f;
-    --danger: #e07a55;
-    --ok: #8fbf7a;
-    --warn: #d9a94b;
-    color-scheme: dark;
-  }
+:root {
+  --brand: #1f2bff;
+  --bg: #05061a;
+  --fg: #eef0ff;
+  --card: #0a0c24;
+  --muted: #12153a;
+  --muted-fg: #9aa0c8;
+  --border: #1c2050;
+  --primary: #7581ff;
+  --primary-fg: #05061a;
+  --danger: #ff7a8a;
+  --ok: #7ee0a8;
+  --warn: #f6c177;
+  --display: 'Geist Pixel', ui-monospace, monospace;
+  --sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  color-scheme: dark;
 }
 
 * {
@@ -76,15 +106,19 @@ textarea {
   flex-direction: column;
   gap: 4px;
   padding: 20px 14px;
-  border-right: 1px solid var(--border);
-  background: var(--card);
+  border-right: 1px solid rgb(255 255 255 / 0.2);
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.18) 1px, transparent 1.6px) 0 0 / 7px 7px,
+    linear-gradient(180deg, #2c38ff, #141fd8);
+  color: #ffffff;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 600 20px var(--serif);
+  font: 400 22px var(--display);
+  letter-spacing: -0.02em;
 }
 
 .mark {
@@ -92,16 +126,15 @@ textarea {
   place-items: center;
   width: 26px;
   height: 26px;
-  border: 1px solid var(--primary);
-  border-radius: 999px;
-  color: var(--primary);
-  font-size: 15px;
+  background: #ffffff;
+  color: var(--brand);
+  font: 15px var(--sans);
 }
 
 .root {
   margin: 6px 0 14px;
   font: 12px var(--mono);
-  color: var(--muted-fg);
+  color: rgb(255 255 255 / 0.7);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -116,27 +149,27 @@ textarea {
 }
 
 .tabs a {
-  padding: 7px 10px;
-  border-radius: 6px;
+  padding: 8px 10px;
   text-decoration: none;
-  color: var(--muted-fg);
+  color: rgb(255 255 255 / 0.8);
+  transition: background-color 150ms ease;
 }
 
 .tabs a:hover {
-  background: var(--muted);
-  color: var(--fg);
+  background: rgb(255 255 255 / 0.12);
+  color: #ffffff;
 }
 
 .tabs a[aria-current='page'] {
-  background: var(--muted);
-  color: var(--fg);
-  box-shadow: inset 2px 0 0 var(--primary);
+  background: #ffffff;
+  color: var(--brand);
+  font-weight: 500;
 }
 
 .version {
   margin-top: auto;
   font: 12px var(--mono);
-  color: var(--muted-fg);
+  color: rgb(255 255 255 / 0.7);
 }
 
 main {
@@ -147,12 +180,14 @@ main {
 
 h1 {
   margin: 0 0 4px;
-  font: 600 30px/1.15 var(--serif);
+  font: 400 34px/1.05 var(--display);
+  letter-spacing: -0.02em;
 }
 
 h2 {
-  margin: 28px 0 10px;
-  font: 600 19px var(--serif);
+  margin: 30px 0 10px;
+  font: 400 22px var(--display);
+  letter-spacing: -0.01em;
 }
 
 .lede {
@@ -168,14 +203,16 @@ h2 {
 
 .card {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--card);
   padding: 14px 16px;
   min-width: 0;
 }
 
 .stat .value {
-  font: 600 26px var(--serif);
+  font: 400 30px var(--display);
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .stat .label {
@@ -198,11 +235,19 @@ h2 {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
+  padding: 8px 14px;
   border: 1px solid var(--border);
-  border-radius: 6px;
   background: var(--card);
+  font: 12.5px var(--mono);
   cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    border-color 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:active {
+  transform: scale(0.97);
 }
 
 .btn:hover {
@@ -210,9 +255,9 @@ h2 {
 }
 
 .btn.primary {
-  background: var(--fg);
-  border-color: var(--fg);
-  color: var(--bg);
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #0b0c1e;
 }
 
 .btn.danger {
@@ -231,7 +276,7 @@ select,
 textarea {
   padding: 7px 10px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--bg);
   min-width: 0;
 }
@@ -327,7 +372,7 @@ pre.code {
   margin: 0;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--card);
   overflow: auto;
   max-height: 460px;
@@ -367,7 +412,7 @@ pre.code {
 #cy {
   height: min(68vh, 640px);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--card);
 }
 
@@ -432,6 +477,94 @@ pre.code {
   vertical-align: -1px;
 }
 
+/* Activity view: one line per tool call, newest on top. */
+.calls {
+  display: grid;
+  padding: 4px 16px;
+}
+
+.call {
+  display: grid;
+  grid-template-columns: max-content 130px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.call:last-child {
+  border-bottom: 0;
+}
+
+.call-tool {
+  justify-self: start;
+  font-family: var(--mono);
+}
+
+.call-query {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.call-stats {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.call-saved {
+  color: var(--ok);
+}
+
+/* A new call slides in and its highlight fades. */
+.call.fresh {
+  animation:
+    call-in 260ms var(--ease-out),
+    call-glow 2.4s ease-out;
+}
+
+@keyframes call-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes call-glow {
+  from {
+    background: color-mix(in oklab, var(--primary) 18%, transparent);
+  }
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 12px var(--mono);
+  color: var(--ok);
+}
+
+.live i {
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.live.off {
+  color: var(--danger);
+}
+
+.live.off i {
+  animation: none;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
 /* Memory view */
 .memory {
   display: grid;
@@ -468,7 +601,7 @@ pre.code {
   max-width: min(420px, calc(100vw - 32px));
   padding: 10px 14px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--fg);
   color: var(--bg);
   opacity: 0;
@@ -518,10 +651,6 @@ pre.code {
     white-space: nowrap;
   }
 
-  .tabs a[aria-current='page'] {
-    box-shadow: inset 0 -2px 0 var(--primary);
-  }
-
   main {
     padding: 20px 16px 48px;
   }
@@ -534,6 +663,16 @@ pre.code {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .call {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 4px;
+  }
+
+  .call-query,
+  .call-stats {
+    grid-column: 1 / -1;
+  }
+
   #cy {
     height: 56vh;
   }
@@ -544,7 +683,20 @@ pre.code {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .toast {
+  .toast,
+  .btn {
     transition: none;
+  }
+
+  .call.fresh {
+    animation: call-glow 2.4s ease-out;
+  }
+
+  .live i {
+    animation: none;
+  }
+
+  .btn:active {
+    transform: none;
   }
 }

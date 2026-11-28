@@ -1,5 +1,6 @@
 import { posix } from 'node:path';
 import type { GraphInput, Store } from '../store/index.js';
+import { aliasCandidates, readTsPaths, type TsPaths } from './tsconfig.js';
 
 export type Confidence = 'exact' | 'import' | 'name-match';
 
@@ -41,7 +42,11 @@ function push<K, V>(map: Map<K, V[]>, key: K, value: V): void {
  * is unique in the repo (`name-match`). A call through an import that leads outside the
  * repo, such as `fmt.Println`, is left unresolved instead of guessed.
  */
-export function resolveReferences(input: GraphInput): Resolution {
+/**
+ * Resolves every reference. `tsPaths` are the path aliases from the repo's tsconfig and jsconfig
+ * files; the nearest config above an importing file applies.
+ */
+export function resolveReferences(input: GraphInput, tsPaths: TsPaths[] = []): Resolution {
   const files = new Map(input.files.map((f) => [f.id, { ...f, dir: dirOf(f.path) }]));
   const fileIdByPath = new Map(input.files.map((f) => [f.path, f.id]));
   const filesByDir = new Map<string, number[]>();
@@ -66,14 +71,20 @@ export function resolveReferences(input: GraphInput): Resolution {
 
   const moduleCache = new Map<string, number[]>();
   /** The repo files an import source refers to; empty when it leads outside the repo. */
+  // The nearest config above a folder: the deepest one whose folder contains it.
+  const configFor = (dir: string): TsPaths | undefined =>
+    tsPaths
+      .filter((c) => c.dir === '' || dir === c.dir || dir.startsWith(`${c.dir}/`))
+      .sort((a, b) => b.dir.length - a.dir.length)[0];
   const moduleFiles = (fileId: number, source: string): number[] => {
     const file = files.get(fileId);
     if (!file || !source) return [];
     const family = familyOf(fileId);
-    const key = `${family}|${source.startsWith('.') ? file.dir : ''}|${source}`;
+    const config = family === 'ecma' && !source.startsWith('.') ? configFor(file.dir) : undefined;
+    const key = `${family}|${source.startsWith('.') ? file.dir : (config?.dir ?? '')}|${source}`;
     let found = moduleCache.get(key);
     if (!found) {
-      found = findModule(family, file.dir, source);
+      found = findModule(family, file.dir, source, config);
       moduleCache.set(key, found);
     }
     return found;
@@ -93,14 +104,18 @@ export function resolveReferences(input: GraphInput): Resolution {
     return hits.length === 1 ? [(hits[0] as { id: number }).id] : [];
   };
 
-  function findModule(family: string, dir: string, source: string): number[] {
+  function findModule(family: string, dir: string, source: string, config?: TsPaths): number[] {
     if (family === 'ecma') {
       const bare = source.replace(/\.(js|jsx|mjs|cjs|ts|tsx)$/, '');
       const endings = (base: string): string[] =>
         ECMA_EXTENSIONS.flatMap((ext) => [`${base}${ext}`, `${base}/index${ext}`]);
-      return source.startsWith('.')
-        ? existing(endings(posix.normalize(posix.join(dir, bare))))
-        : bySuffix(family, endings(bare.replace(/^[@~]\//, '')));
+      if (source.startsWith('.')) return existing(endings(posix.normalize(posix.join(dir, bare))));
+      // An alias from tsconfig names the file exactly; without one, match by file name.
+      for (const candidate of config ? aliasCandidates(config, bare) : []) {
+        const hit = existing(endings(candidate));
+        if (hit.length > 0) return hit;
+      }
+      return bySuffix(family, endings(bare.replace(/^[@~]\//, '')));
     }
     if (family === 'python') {
       const dots = /^\.*/.exec(source)?.[0].length ?? 0;
@@ -228,8 +243,13 @@ export function resolveReferences(input: GraphInput): Resolution {
 }
 
 /** Resolves every reference in the store again and rebuilds the edges. */
-export function updateGraph(store: Store): { edges: number } {
-  const { refs, imports } = resolveReferences(store.graphInput());
+export function updateGraph(store: Store, root?: string): { edges: number } {
+  const input = store.graphInput();
+  const configs = input.files
+    .map((f) => f.path)
+    .filter((p) => /(^|\/)(tsconfig|jsconfig)\.json$/.test(p));
+  const tsPaths = root ? readTsPaths(root, configs) : [];
+  const { refs, imports } = resolveReferences(input, tsPaths);
   store.saveResolution(refs, imports);
   return { edges: store.edgeCount() };
 }

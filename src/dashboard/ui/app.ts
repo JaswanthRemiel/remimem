@@ -183,7 +183,8 @@ async function busy(button: HTMLButtonElement, run: () => Promise<void>): Promis
 const css = (name: string): string =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-const PALETTE = ['#c08a3e', '#6f9a5a', '#4f8a9a', '#b5603c', '#8a6fb0', '#a89a4a', '#5f7fb5'];
+// Languages in the graph: clear on the navy ground, led by the brand's blue-violet.
+const PALETTE = ['#7581ff', '#4fd1c5', '#f6c177', '#ff8fab', '#b69cff', '#7ee0a8', '#60a5fa'];
 const languageColors = new Map<string, string>();
 function languageColor(language: string | null): string {
   if (!language) return css('--muted-fg');
@@ -633,7 +634,7 @@ async function graph(main: HTMLElement): Promise<void> {
           label: 'data(label)',
           color: css('--fg'),
           'font-size': 11,
-          'font-family': 'ui-monospace, Menlo, Consolas, monospace',
+          'font-family': css('--mono'),
           'text-valign': 'bottom',
           'text-margin-y': 4,
           'text-background-color': css('--card'),
@@ -1057,6 +1058,32 @@ async function memoryView(main: HTMLElement): Promise<void> {
             const card = h('div', { class: 'card memory' });
             const edit = h('button', { class: 'btn', type: 'button' }, 'Edit');
             const remove = h('button', { class: 'btn danger', type: 'button' }, 'Forget');
+            const keep = m.stale
+              ? h(
+                  'button',
+                  {
+                    class: 'btn primary',
+                    type: 'button',
+                    title: 'Link it to the code as it is now, so it is no longer stale',
+                  },
+                  'Still true',
+                )
+              : null;
+            keep?.addEventListener('click', () =>
+              busy(keep, async () => {
+                const { dropped } = await api<{ dropped: string[] }>(
+                  '/api/memories/confirm',
+                  'POST',
+                  { id: m.id },
+                );
+                toast(
+                  dropped.length
+                    ? `Confirmed. Unlinked, no longer in the index: ${dropped.join(', ')}`
+                    : 'Confirmed: linked to the current code.',
+                );
+                reload();
+              }),
+            );
             edit.addEventListener('click', () => card.replaceWith(memoryForm(kinds, m, reload)));
             remove.addEventListener('click', () => {
               if (!confirm(`Forget this memory?\n\n${m.text}`)) return;
@@ -1084,6 +1111,7 @@ async function memoryView(main: HTMLElement): Promise<void> {
                 h('span', { class: 'muted mono' }, m.id),
                 h('span', { class: 'muted' }, `updated ${ago(m.updatedAt)}`),
                 h('span', { class: 'spacer' }),
+                keep,
                 edit,
                 remove,
               ),
@@ -1228,10 +1256,95 @@ async function settings(main: HTMLElement): Promise<void> {
   );
 }
 
+// ---------------------------------------------------------------- Activity
+
+interface Call {
+  id: number;
+  tool: string;
+  query: string;
+  tokensReturned: number;
+  baselineTokens: number;
+  latencyMs: number;
+  createdAt: string;
+}
+
+function clock(iso: string): string {
+  return new Date(iso).toLocaleTimeString(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+}
+
+function callRow(call: Call, fresh: boolean): HTMLElement {
+  const saved =
+    call.baselineTokens > call.tokensReturned
+      ? Math.round((1 - call.tokensReturned / call.baselineTokens) * 100)
+      : 0;
+  return h(
+    'div',
+    { class: `call${fresh ? ' fresh' : ''}` },
+    h('span', { class: 'muted mono call-time' }, clock(call.createdAt)),
+    h('span', { class: 'chip call-tool' }, call.tool),
+    h('span', { class: 'call-query', title: call.query }, call.query || '(no input)'),
+    h(
+      'span',
+      { class: 'muted call-stats' },
+      `${n(call.tokensReturned)} tok`,
+      saved > 0 ? h('span', { class: 'call-saved' }, ` ${saved}% saved`) : null,
+      ` · ${call.latencyMs} ms`,
+    ),
+  );
+}
+
+/** Every tool call the agent makes, as it happens. Polls while the view is open. */
+async function activity(main: HTMLElement): Promise<void> {
+  const mine = generation;
+  const { calls } = await api<{ calls: Call[] }>('/api/activity?after=0');
+  let last = calls[0]?.id ?? 0;
+  const list = h('div', { class: 'card calls' });
+  const empty = h(
+    'p',
+    { class: 'muted', style: 'margin:0' },
+    'No tool calls yet. Ask your agent something and its calls appear here as they happen.',
+  );
+  if (calls.length) list.append(...calls.map((c) => callRow(c, false)));
+  else list.append(empty);
+  const status = h('span', { class: 'live' }, h('i', {}), 'Live');
+  main.append(
+    h('div', { class: 'row' }, h('h1', {}, 'Activity'), h('span', { class: 'spacer' }), status),
+    h(
+      'p',
+      { class: 'lede' },
+      'Each call your agent makes to remimem: what it asked, how many tokens came back, the share saved against reading whole files, and how long it took.',
+    ),
+    list,
+  );
+  // Poll every two seconds until another view opens or the tab is closed.
+  while (mine === generation) {
+    await new Promise((done) => setTimeout(done, 2000));
+    if (mine !== generation) break;
+    if (document.hidden) continue;
+    try {
+      const fresh = (await api<{ calls: Call[] }>(`/api/activity?after=${last}`)).calls;
+      status.classList.remove('off');
+      if (fresh.length === 0) continue;
+      empty.remove();
+      last = fresh[0]?.id ?? last;
+      list.prepend(...fresh.map((c) => callRow(c, true)));
+      // Keep the page light: the newest 200 calls.
+      while (list.childElementCount > 200) list.lastElementChild?.remove();
+    } catch {
+      status.classList.add('off');
+    }
+  }
+}
+
 // ---------------------------------------------------------------- Router
 
 const VIEWS: Record<string, (main: HTMLElement) => Promise<void>> = {
   health,
+  activity,
   graph,
   search: searchView,
   memory: memoryView,

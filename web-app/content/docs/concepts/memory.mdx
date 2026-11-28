@@ -60,7 +60,7 @@ Each link stores a fingerprint of the code it points at. After every index run, 
 [decision] m_20283783 STALE: linked code has changed since this was written
 ```
 
-Stale memories are still shown, marked, so the agent can judge whether they still hold. If the code changes back, the mark goes away. To refresh one, delete it and add it again against the current code.
+Stale memories are still shown, marked, so the agent can judge whether they still hold. If the code changes back, the mark goes away. When one is still true, confirm it: `remimem memory confirm <id>`, the Still true button in the dashboard, or, for an agent, `remember({ id })`. That links it to the code as it is now, and links to code that no longer exists are dropped.
 
 ## Sharing through git
 

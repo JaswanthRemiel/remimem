@@ -18,6 +18,8 @@ remimem links each call, base class, and type reference to the symbol it most li
 
 Imports are recorded too. `find_references` lists them, because an import is how you find the files that use a symbol.
 
+In TypeScript and JavaScript, an import that is not relative (`@/lib/db`, `components/Button`) is looked up through the `paths` and `baseUrl` of the nearest `tsconfig.json` or `jsconfig.json` above the importing file, the way the compiler does. Without a match there, it resolves only when exactly one file in the repository has that path ending.
+
 ## Resolution and confidence
 
 A name is resolved in a fixed order, and the step that found it becomes the link's confidence:

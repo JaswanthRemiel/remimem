@@ -67,7 +67,7 @@ A change that keeps both is missed by the quick check before tool calls.
 ## Platform gaps
 
 - Vector search has no prebuilt extension for Windows on ARM.
-- TypeScript path aliases from `tsconfig.json` (`paths`, `baseUrl`) are not read: imports through them resolve only when exactly one file matches.
+- TypeScript path aliases are read from `tsconfig.json` and `jsconfig.json` (`paths` and `baseUrl`), but a config's `extends` is not followed, so aliases defined only in a base config are missed.
 - Go struct embedding and implicit interface satisfaction produce no graph links.
 - Outside a git repository, `.gitignore` is not read; only the built-in excludes apply. Use `exclude` in the config.
 - The index stores each vector twice (search and cache), about 1.5 KB extra per chunk. `remimem index --full` prunes unused cache entries.
