@@ -55,6 +55,13 @@ html > body[data-scroll-locked] {
   letter-spacing: -0.02em;
 }
 
+/* Inline code follows the text around it: Fumadocs sets a fixed 13px, which came out larger
+   than body text once desktop type was scaled to 80%. */
+.prose :where(:not(pre) > code) {
+  font-size: 0.86em;
+  padding: 0.1em 0.35em;
+}
+
 /* Halftone dots on the brand blue, for panels and cards. */
 .halftone {
   position: relative;

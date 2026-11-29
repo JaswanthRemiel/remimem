@@ -1,6 +1,8 @@
 import { createGetUrl } from 'fumadocs-core/source';
 
 export const appName = 'remimem';
+/** Where the site is published. Link previews (WhatsApp, Slack, X) need absolute image URLs. */
+export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://remimem.remiel.in';
 export const appDescription =
   'Codebase memory for coding agents: a local-first MCP server and CLI that serves only the code context an agent needs.';
 export const docsRoute = '/docs';

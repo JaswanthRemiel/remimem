@@ -2,7 +2,7 @@ import { RootProvider } from 'fumadocs-ui/provider/next';
 import './global.css';
 import type { Metadata } from 'next';
 import { Geist_Pixel, Inter, JetBrains_Mono } from 'next/font/google';
-import { appDescription, appName } from '@/lib/shared';
+import { appDescription, appName, siteUrl } from '@/lib/shared';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -21,8 +21,15 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  // Set NEXT_PUBLIC_SITE_URL when deploying so social preview images get absolute URLs.
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+  // Preview images need absolute URLs on the public domain, or chat apps show no picture.
+  metadataBase: new URL(siteUrl),
+  openGraph: {
+    type: 'website',
+    siteName: appName,
+    url: '/',
+    locale: 'en_US',
+  },
+  twitter: { card: 'summary_large_image' },
   title: { default: `${appName}: codebase memory for coding agents`, template: `%s | ${appName}` },
   description: appDescription,
 };
