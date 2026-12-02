@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { AMPHORA, COLUMN, OWL } from '@/components/pixel-art';
 import { PixelSprite } from '@/components/pixel-sprite';
 import { Halftone } from '@/components/halftone';
+import { VisitorCount } from '@/components/visitor-count';
 import { CountUp, Reveal } from '@/components/motion';
 import { SetupPanel } from '@/components/setup-panel';
 import { TerminalDemo } from '@/components/terminal-demo';
@@ -315,6 +316,9 @@ export default function HomePage() {
                 npm
               </a>
             </nav>
+          </div>
+          <div className="flex justify-center border-t border-fd-border px-6 py-4 text-fd-muted-foreground">
+            <VisitorCount className="inline-flex font-mono text-xs" />
           </div>
         </footer>
       </div>
