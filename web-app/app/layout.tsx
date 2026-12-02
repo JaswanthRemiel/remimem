@@ -1,3 +1,5 @@
+import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import { RootProvider } from 'fumadocs-ui/provider/next';
 import './global.css';
 import type { Metadata } from 'next';
@@ -46,6 +48,9 @@ export default function Layout({ children }: LayoutProps<'/'>) {
         <RootProvider theme={{ forcedTheme: 'dark', defaultTheme: 'dark', enableSystem: false }}>
           {children}
         </RootProvider>
+        {/* Visitor counts and Core Web Vitals on Vercel; both are cookieless. */}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
