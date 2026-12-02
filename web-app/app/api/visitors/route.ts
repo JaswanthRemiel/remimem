@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-// Counts visitors in Redis over its REST API (Upstash, from the Vercel Marketplace). Each visitor
+// Counts visitors in Redis over its REST API (Upstash; set the env vars as Worker secrets). Each visitor
 // counts once a day: a hash of their address and the date is kept for 24 hours, never the address
 // itself, and no cookie is set. Without a store configured, the count is null and the page hides it.
 export const dynamic = 'force-dynamic';
@@ -36,7 +36,10 @@ export async function GET(): Promise<Response> {
 /** Counts this visitor, once a day, and returns the count. */
 export async function POST(request: Request): Promise<Response> {
   if (!url || !token) return reply(null);
-  const address = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const address =
+    request.headers.get('cf-connecting-ip') ||
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    'unknown';
   const day = new Date().toISOString().slice(0, 10);
   const seen = createHash('sha256').update(`${KEY}:${day}:${address}`).digest('hex').slice(0, 32);
   try {

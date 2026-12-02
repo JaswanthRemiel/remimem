@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "remimem",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-29",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // must match "name": OpenNext calls its own Worker through this binding
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "remimem" }],
+  "images": { "binding": "IMAGES" },
+  "observability": { "enabled": true }
+}
